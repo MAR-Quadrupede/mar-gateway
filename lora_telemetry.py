@@ -93,7 +93,7 @@ class LoRaRadio:
         if os.path.exists(self.port) and self.port != arduino_port:
             return "usb"
 
-        for candidate in ("/dev/ttyUSB1", "/dev/ttyUSB2", "/dev/ttyACM0", "/dev/ttyACM1"):
+        for candidate in ("/dev/ttyS0", "/dev/ttyAMA0", "/dev/ttyUSB1", "/dev/ttyUSB2", "/dev/ttyACM0", "/dev/ttyACM1"):
             if os.path.exists(candidate) and candidate != arduino_port:
                 self.port = candidate
                 return "usb"
@@ -105,7 +105,7 @@ class LoRaRadio:
         try:
             if self.backend == "spi":
                 return self._open_spi()
-            if self.backend == "usb":
+            if self.backend in ("usb", "uart"):
                 return self._open_usb()
             if self.backend == "simulated":
                 print("  🧪 [LORA] Backend SIMULATO (nessuna radio hardware rilevata).")
