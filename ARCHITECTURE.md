@@ -81,17 +81,17 @@ flowchart TD
     end
 
     %% Connessioni Fisiche e Protocolli
-    FW <===>|"Cavo USB Seriale\n115200 baud\n(CMD: / TLM:)"| BRIDGE
+    FW <-->|Cavo USB Seriale 115200 baud| BRIDGE
     
     %% Flussi sul Message Broker
-    BRIDGE <-->|"pub/sub: mar/hardware/*"| BROKER
-    LIDAR_SRV -->|"pub: mar/lidar/alert\npub: mar/lidar/scan"| BROKER
-    VISION_SRV -->|"pub: mar/vision/detections"| BROKER
-    BRAIN <-->|"sub: mar/lidar/*, mar/vision/*\npub: mar/control/motion"| BROKER
+    BRIDGE <-->|pub/sub: mar/hardware/*| BROKER
+    LIDAR_SRV -->|pub: mar/lidar/alert & scan| BROKER
+    VISION_SRV -->|pub: mar/vision/detections| BROKER
+    BRAIN <-->|sub: mar/lidar/*, mar/vision/* · pub: mar/control/motion| BROKER
     
     %% Flussi diretti o verso Gateway
-    BROKER <===>|"WebSocket (Telemetria Realtime)\nHTTP (Comandi REST)"| DASH
-    VISION_SRV -.->|"Stream HTTP Diretto\n(MJPEG / WebRTC)"| DASH
+    BROKER <-->|WebSocket & REST API| DASH
+    VISION_SRV -.->|Stream Video MJPEG / WebRTC| DASH
 ```
 
 ---
