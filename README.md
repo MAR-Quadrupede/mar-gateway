@@ -16,10 +16,11 @@
    - Aggrega e trasmette in streaming real-time a 10 Hz la point cloud radar LiDAR, lo stato della FSM e la telemetria di batteria e motori.
 3. **Dispatch Comandi Operatore**:
    - Riceve i messaggi inviati dalla dashboard (E-Stop, joystick virtuale, cambio andatura) e li pubblica con priorità sui topic MQTT corrispondenti.
-4. **Link Telemetrico Long-Range LoRa (868 MHz)**:
-   - Aggrega assetto (roll/pitch), distanza frontale LiDAR, batteria e stato FSM in un frame ASCII compatto e lo trasmette alla stazione di terra una volta al secondo.
-   - Supporta due backend derivati dai test legacy: **RFM95W/SX1276 su SPI** (`spi`) e **Waveshare SX1262 su USB** (`usb`, trasparente a 9600 baud), più una modalità `simulated` per lo sviluppo senza radio.
-   - Pubblica lo stato del link su `mar/lora/status` e inoltra eventuali frame ricevuti su `mar/lora/rx`.
+4. **Link Telemetrico Long-Range LoRa (868.0 MHz) verso `mar-ground-station`**:
+   - Comunica direttamente con il nodo di campo [`mar-ground-station`](https://github.com/MAR-Quadrupede/mar-ground-station) come **Main Link primario** bidirezionale.
+   - Aggrega assetto (roll/pitch), distanza frontale LiDAR, ultrasuoni, tensione batteria LiPo e stato FSM in un frame compatto trasmesso a 1-2 Hz.
+   - Supporta il modulo **Waveshare SX1262 LoRa HAT** su seriale mini-UART/PL011 (`/dev/ttyS0`, `/dev/ttyAMA0`, `/dev/ttyUSB*`) e SPI (`/dev/spidev0.0`), oltre a backend simulato.
+   - Riceve direttive di movimento (`CMD:FORWARD`, `CMD:STOP`, `CMD:GAIT_*`) e comandi di arresto d'emergenza immediati (`ESTOP`) con deduplicazione e routing prioritario sul bus MQTT locale.
 
 ---
 
