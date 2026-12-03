@@ -218,7 +218,7 @@ class LoRaRadio:
         if not self.is_open:
             return False
         try:
-            if self.backend == "usb":
+            if self.backend in ("usb", "uart"):
                 self._serial.write(text.encode("utf-8", errors="ignore"))
                 self._serial.flush()
                 return True
