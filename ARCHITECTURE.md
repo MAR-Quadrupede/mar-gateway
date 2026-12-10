@@ -38,8 +38,8 @@ Backend `auto`: se esiste `/dev/spidev0.0` prova SPI RFM95; altrimenti UART; alt
 | `type` | Pubblicazioni MQTT |
 | :--- | :--- |
 | `ESTOP` | `mar/safety/estop` + `mar/control/motion` (STOP, motivo emergenza) |
-| `RESUME` | `mar/safety/resume` |
-| `MOTION_CMD` | `mar/safety/resume` (sblocca latch) + `mar/control/motion` |
+| `RESUME` | `mar/safety/resume` (unico modo per sbloccare il latch ESTOP) |
+| `MOTION_CMD` | `mar/control/motion` soltanto — non pubblica resume |
 | `PING` | risposta topic `mar/gateway/pong` |
 
 ### Gateway → client

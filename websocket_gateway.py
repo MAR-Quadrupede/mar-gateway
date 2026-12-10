@@ -262,11 +262,7 @@ class GatewayCommandHub:
 
         elif kind == "MOTION":
             print(f"🎯 [GATEWAY HUB] MOTION DA {source}: {cmd} (param='{param}') -> MQTT mar/control/motion")
-            # Un movimento manuale intenzionale dell'operatore sblocca l'E-STOP latched
-            mqtt.publish(
-                "mar/safety/resume",
-                json.dumps({"source": source, "reason": f"MOTION_AFTER_ESTOP_{source}", "timestamp": now})
-            )
+            # ESTOP latched: richiede RESUME esplicito. MOTION non pubblica mar/safety/resume.
             mqtt.publish(
                 "mar/control/motion",
                 json.dumps({

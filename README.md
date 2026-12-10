@@ -35,8 +35,8 @@ Entry point: `websocket_gateway.py`. Radio: `lora_telemetry.py`. Config Mosquitt
 | `type` | Effetto MQTT |
 | :--- | :--- |
 | `ESTOP` | `mar/safety/estop` + `mar/control/motion` STOP |
-| `RESUME` | `mar/safety/resume` |
-| `MOTION_CMD` | `mar/safety/resume` poi `mar/control/motion` |
+| `RESUME` | `mar/safety/resume` (sblocca latch ESTOP) |
+| `MOTION_CMD` | solo `mar/control/motion` (non auto-resume) |
 | `PING` | risposta `mar/gateway/pong` |
 
 Dedup comandi tipico: **200 ms**.
