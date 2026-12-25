@@ -40,6 +40,10 @@ spec:
               value: "0"
             - name: MAR_SGBM_DIV
               value: "4"
+            - name: MAR_STEREO_BASELINE_MM
+              value: "60"
+            - name: MAR_EPI_DY
+              value: "0"
             - name: MAR_RECT_DIV
               value: "2"
             - name: MAR_STREAM_MAX_W

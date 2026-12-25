@@ -81,6 +81,9 @@ class LoRaRadio:
         self._gpio = None
         self._rx_thread: Optional[threading.Thread] = None
         self._running = False
+        # Half-duplex: suppress TX while / after RX so GS uplink is not collided
+        self._tx_hold_until = 0.0
+        self._tx_lock = threading.Lock()
 
     # ------------------------------------------------------------------ open
     def _resolve_backend(self) -> str:
@@ -212,6 +215,16 @@ class LoRaRadio:
         self._spi.xfer2([REG_FIFO | 0x80] + list(payload))
         self._cs_high()
 
+    def hold_tx(self, seconds: float = 0.9):
+        """Defer outbound telem so an in-flight GS command can finish RX."""
+        until = time.monotonic() + max(0.0, float(seconds))
+        if until > self._tx_hold_until:
+            self._tx_hold_until = until
+
+    def wait_tx_clear(self, poll_s: float = 0.05):
+        while time.monotonic() < self._tx_hold_until and self._running:
+            time.sleep(poll_s)
+
     # ------------------------------------------------------------------- send
     def send(self, text: str) -> bool:
         """Sends one text frame (newline-terminated by the caller/bridge)."""
@@ -219,8 +232,11 @@ class LoRaRadio:
             return False
         try:
             if self.backend in ("usb", "uart"):
-                self._serial.write(text.encode("utf-8", errors="ignore"))
-                self._serial.flush()
+                with self._tx_lock:
+                    self._serial.write(text.encode("utf-8", errors="ignore"))
+                    self._serial.flush()
+                    # UART airtime + E22 TX→RX switch (~long ASCII frame @ 9600)
+                    time.sleep(max(0.12, len(text) * 10.0 / max(self.baudrate, 1) + 0.05))
                 return True
             if self.backend == "spi":
                 return self._send_spi(text.encode("utf-8", errors="ignore"))
@@ -258,6 +274,8 @@ class LoRaRadio:
                 raw = self._serial.readline()
                 if not raw:
                     continue
+                # Incoming uplink: keep TX quiet long enough for GS retransmit burst
+                self.hold_tx(0.9)
                 line = raw.decode("utf-8", errors="ignore").strip()
                 if line and self.on_receive:
                     self.on_receive(line)
@@ -338,6 +356,17 @@ class LoRaBridge:
                 except (TypeError, ValueError):
                     pass
 
+            elif topic == "mar/vision/command":
+                # No LiDAR hardware: stereo front range still belongs on the LoRa beacon
+                raw = data.get("target_dist_cm") or data.get("obstacle_near_cm")
+                try:
+                    if raw is not None:
+                        cm = float(raw)
+                        if 0.0 < cm < 900.0:
+                            self._front_cm = cm
+                except (TypeError, ValueError):
+                    pass
+
             elif topic in ("mar/ultrasonic/range", "mar/ultrasonic/telemetry"):
                 raw_us = data.get("us_cm") or data.get("ultrasonic_cm") or data.get("distance_cm") or data.get("us")
                 try:
@@ -407,6 +436,7 @@ class LoRaBridge:
                 time.sleep(min(1.0, self.interval_s))
                 continue
 
+            self.radio.wait_tx_clear()
             frame = self.format_frame()
             ok = self.radio.send(frame)
             if ok:
@@ -424,6 +454,7 @@ class LoRaBridge:
                     "last_frame": frame.strip()
                 }))
 
+            # Quiet window for GS uplink between beacons
             time.sleep(self.interval_s)
 
     def stop(self):

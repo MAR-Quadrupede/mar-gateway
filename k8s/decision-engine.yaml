@@ -25,7 +25,7 @@ spec:
           env:
             # Fusione & FSM
             - name: MAR_AUTONOMOUS
-              value: "1"
+              value: "0"
             - name: MAR_FORWARD_SPEED
               value: "50"
             - name: MAR_SLOW_SPEED
