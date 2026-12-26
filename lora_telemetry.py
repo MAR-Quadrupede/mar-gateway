@@ -333,6 +333,7 @@ class LoRaBridge:
         self._battery_v: Optional[float] = None
         self._fsm_state: str = ""
         self._last_source_ts = 0.0
+        self._last_lidar_ts = 0.0
 
     # ------------------------------------------------------------- MQTT input
     def handle_message(self, topic: str, data):
@@ -349,25 +350,31 @@ class LoRaBridge:
                     pass
 
             elif topic in ("mar/lidar/alert", "mar/lidar/telemetry"):
+                if data.get("simulated") is True:
+                    return
                 value = data.get("front_distance_m")
                 try:
                     if value is not None and float(value) < 90.0:
                         self._front_cm = float(value) * 100.0
+                        self._last_lidar_ts = time.time()
                 except (TypeError, ValueError):
                     pass
 
-            elif topic == "mar/vision/command":
-                # No LiDAR hardware: stereo front range still belongs on the LoRa beacon
-                raw = data.get("target_dist_cm") or data.get("obstacle_near_cm")
-                try:
-                    if raw is not None:
-                        cm = float(raw)
-                        if 0.0 < cm < 900.0:
-                            self._front_cm = cm
-                except (TypeError, ValueError):
-                    pass
+            elif topic == "mar/vision/detections":
+                # No fresh LiDAR: trustworthy stereo front range still belongs on the LoRa beacon
+                if data.get("depth_trustworthy") is True and (time.time() - self._last_lidar_ts) > 3.0:
+                    raw = data.get("target_dist_cm")
+                    try:
+                        if raw is not None:
+                            cm = float(raw)
+                            if 0.0 < cm < 900.0:
+                                self._front_cm = cm
+                    except (TypeError, ValueError):
+                        pass
 
             elif topic in ("mar/ultrasonic/range", "mar/ultrasonic/telemetry"):
+                if data.get("simulated") is True:
+                    return
                 raw_us = data.get("us_cm") or data.get("ultrasonic_cm") or data.get("distance_cm") or data.get("us")
                 try:
                     if raw_us is not None:
@@ -381,9 +388,9 @@ class LoRaBridge:
                 self._fsm_state = f"{state} {reason}".strip() if reason else state
 
             elif topic == "mar/hardware/telemetry":
-                raw = data.get("batt") or data.get("batt_v")
+                raw = data.get("batt") or data.get("batt_v") or data.get("battery_v") or data.get("voltage")
                 try:
-                    if raw is not None:
+                    if raw is not None and float(raw) > 0.0:
                         self._battery_v = float(raw)
                 except (TypeError, ValueError):
                     pass

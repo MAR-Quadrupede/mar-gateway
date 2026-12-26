@@ -378,6 +378,10 @@ async def ws_handler(websocket):
         }))
         priority = (
             "mar/fsm/state",
+            "mar/hardware/status",
+            "mar/decision/health",
+            "mar/lidar/status",
+            "mar/lidar/scan",
             "mar/lidar/alert",
             "mar/lidar/telemetry",
             "mar/vision/detections",
